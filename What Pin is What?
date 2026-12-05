@@ -11,7 +11,7 @@ Pin 8 - WAS Right IR. Should be Right UltraSonic Sensor NOW. Still In Process Of
 Pin 9 - Satelite Diode & Ball Cathcer IR.    AN func not used
 Pin 10 - 
 Pin 11 - Front IR.  AN func not used
-Pin 12 - LED 2
+Pin 12 - Laser
 Pin 13 - LED 3
 Pin 14 - PWM For Right Motor
 Pin 15 - Right QRD.   AN func used
