@@ -155,12 +155,12 @@
 
         // the lower the number the faster the motor goes. change these for speed
         //THE SPEEDS
-        int Start = 3000;
-        int TurtSpeed = 8000;     //35000; // used in extreme turning
-        int SlowSpeed = 6000;  // used for the normal right left turns; make a higher number to make this turn more slowly
-        int BaseSpeed = 2600; //straight forward speed
-        int MedSpeed = 2500;  //3100;  // used for the normal right left turns 
-        int FastSpeed = 1500;  //3000;// used in extreme turning
+        int Start = 3200;
+        int TurtSpeed = 9000;  //8000   //35000; // used in extreme turning
+        int SlowSpeed = 6000;  //6000   // used for the normal right left turns; make a higher number to make this turn more slowly
+        int BaseSpeed = 3000;  //2500   //straight forward speed
+        int MedSpeed = 2800;   //2400   //3100;  // used for the normal right left turns 
+        int FastSpeed = 2000;  //1500   //3000;// used in extreme turning
         int CanyonSpeed = 2500;
         //THE RUNS
         int firstrun = 1200;
@@ -190,12 +190,11 @@
         while(1){
 
             //QRD voltage calculation. TAs recommended using low pass filters to prevent unneeded noise from getting through and causing problems
-    //        ColorsensingQRD = (double)ADC1BUF9/4095.0 * 3.3;  // Pin 18 = Ball sensing QRD
             double FarLeftQRD = (double)ADC1BUF0/4095.0 * 3.3; // Pin 2 = far left QRD
             double LeftQRD = (double)ADC1BUF10/4095.0 * 3.3; // Pin 17 = left QRD
             double MidQRD = (double)ADC1BUF11/4095.0 * 3.3; // Pin 16 = Middle QRD
             double RightQRD = (double)ADC1BUF12/4095.0 * 3.3; // Pin 15 = Right QRD
-            double BallColorQRD = (double)ADC1BUF9/4095.0 * 3.3; // Pin 17 = left QRD
+            double BallColorQRD = (double)ADC1BUF9/4095.0 * 3.3; // Pin 18 = left QRD
             int FrontIR = (int)_RB7;  //Pin 11 = FrontIR
             float RightIR = (double)ADC1BUF14/4095.0 * 3.3  ;  //Pin 8 = Right Sharp Sensor
             float LeftIR = (double)ADC1BUF4/4095.0 * 3.3;  //Pin 6 = Left Sharp Sensor
@@ -340,7 +339,7 @@
                         run2(ballpick);
                         changemotorspeedright(0);
                         changemotorspeedleft(0);
-                        _delay(16000); //wait for ball to roll down
+                        _delay(18000); //wait for ball to roll down
                         state = Ball_Pickup;
                     }
                     
