@@ -1,66 +1,19 @@
-/*
- * File:   newmainXC16.c
- * Author: Tyler Benson
- *
- * Created on November 5, 2026, 6:57 PM
- */
+    /*
+     * File:   newmainXC16.c
+     * Author: Tyler Benson
+     *
+     * Created on November 5, 2026, 6:57 PM
+     */
+    #include "xc.h"
+    #pragma config ICS = PGx3
+    #pragma config OSCIOFNC = OFF
+    #pragma config FNOSC = FRCDIV    //New FRCDIV  // Now its 8 MHz         OLD:  LPFRC    //this is 500kHz
+    #pragma config SOSCSRC = DIG  //Let's us use pins 9 and 10
+    enum {Exit_Lander, Forward, CanyonForward, Return_to_Lander, Idle } state;
 
-//BASIC MOVEMENT CODE
-//changes that need to me made is to make dir for the left motor to be A2 and the dis to be B2
-
-
-#include "xc.h"
-
-#pragma config ICS = PGx3
-
-#pragma config OSCIOFNC = OFF
-
-#pragma config FNOSC = FRCDIV    //New FRCDIV  // Now its 8 MHz         OLD:  LPFRC    //this is 500kHz
-
-#define WHEEL_DIAMETER 90    //diamiter in mm
-#define TURN90_MM    2000 //(honestly just mess with this number till it works) 
-#define PI           3.14159
-//#define time_msec 1000 // delay timer
-
-
-void _delay(long time_msec)
-{
-    unsigned long cycles = time_msec * 250;   // 250 cycles = 1 millisecond
-    __delay32(cycles);                        // wait that many cycles
-}
-
-//
-void run(float mm) { // assume all lengths in mm and time is in msec
-    float circumference = PI * WHEEL_DIAMETER;
-    float revolutions = mm / circumference;
-    long time_msec = revolutions * 1000;  // long just makes it so that it can accept more #s than just an int or float
-
-    OC1RS = 10000;
-    OC1R = 5000;          //50% duty so motors run
-    _delay(time_msec);   //just waits while the motors go
-    OC1R = 0;            //duty 0 so motors stop
-}
-
-void run2(float mm) { // assume all lengths in mm and time is in msec
-    float circumference = PI * WHEEL_DIAMETER;
-    float revolutions = mm / circumference;
-    long time_msec = revolutions * 1000;  // long just makes it so that it can accept more #s than just an int or float
-
-    OC1RS = 10000;
-    OC1R = 5000;          //50% duty so motors run
-    _delay(time_msec);   //just waits while the motors go
-    OC1R = 0;            //duty 0 so motors stop
-}
-
-void turn90(void) //makes it turn 90 degrees with right turn
-{       
-    run(TURN90_MM);
-}
-
-// QRD SETUP FOR ANALOG INPUT
+// QRD SETUP FOR ANALOG INPUT___________________________________________________
 void config_pins_for_ad(void)
 {
-    
     // Configure the tri state adapter for input for all the analog pins
     TRISBbits.TRISB12 = 1; // Configure pin 15 for input    
     TRISBbits.TRISB13 = 1; // Configure pin 16 for input
@@ -69,8 +22,7 @@ void config_pins_for_ad(void)
     TRISAbits.TRISA0 = 1;  // Configure Pin 2 for input
     TRISAbits.TRISA3 = 1;  //Configure Pin 8 for input
     TRISBbits.TRISB2 = 1;  //Configure Pin 6 for input
-    TRISBbits.TRISB4 = 1;  //Configure Pin 9 for input
-    
+
     // Configure all the analog pins for analog (as opposed to digital)
     ANSBbits.ANSB12 = 1; // Configure pin 15 for analog    
     ANSBbits.ANSB13 = 1; // Configure pin 16 for analog
@@ -79,14 +31,13 @@ void config_pins_for_ad(void)
     ANSAbits.ANSA0 = 1;  // Configure pin 2 for analog
     ANSAbits.ANSA3 = 1;  // Configure pin 8 for analog
     ANSBbits.ANSB2 = 1;  // Configure pin 6 for analog
-    ANSBbits.ANSB4 = 1;  //Configure Pin 9 for analog
 }
 
 // QRD CONFIGURATION: using pins 15-18 to read the voltage for the line following (15-17) and ball sensing (pin 18)
 void config_ad(void)
 {
     _ADON = 0;    // AD1CON1<15> -- Turn off A/D during config
-    
+
     // AD1CON1 register
     _ADSIDL = 0;  // AD1CON1<13> -- A/D continues in idle mode
     _MODE12 = 1;  // AD1CON1<10> -- 12-bit A/D operation
@@ -103,11 +54,11 @@ void config_ad(void)
                   // location corresponding to channel
     _CSCNA = 1;   // AD1CON2<10> -- Scans inputs specified
                   // in AD1CSSx registers
-    _SMPI = 7;	  // AD1CON2<6:2> -- Every 5th conversion sent (number of channels sampled -1)
+    _SMPI = 6;	  // AD1CON2<6:2> -- Every 5th conversion sent (number of channels sampled -1)
                   // to buffer (if sampling 6 channels 3 for line following, 1 for ball color
                   // 2 for wall following)
     _ALTS = 0;    // AD1CON2<0> -- Sample MUXA only
-    
+
     // AD1CON3 register
     _ADRC = 0;    // AD1CON3<15> -- Use system clock
     _SAMC = 0;    // AD1CON3<12:8> -- Auto sample every A/D
@@ -115,530 +66,552 @@ void config_ad(void)
     _ADCS = 0b00000011;    // AD1CON3<7:0> -- TAD needs to be at least 600 ns. Thus, _ADCS = 0b00000010 will give us the fastest AD clock given a 4 MHz system clock. 0b00000011 is slower than we could go, but still fast enough for our needs.
 
     // AD1CSS registers
-    AD1CSSL = 0b1101111000010001; // choose A2D channels you'd like to scan here. we are choosing pin 15,16,17,& 18 which are associated with AN12,AN11,AN10,AN9 respectively
-                                  //Pin 6 and 8 are also chosen which are AN4 and AN14 respectively
+    AD1CSSL = 0b0101111000010001; // choose A2D channels you'd like to scan here. we are choosing pin 15,16,17,& 18 which are associated with AN12,AN11,AN10,AN9 respectively
+                                  //Pin 6 and 8 are also chosen which are AN4 and AN14 respectively. Pin 2 AN0, if we decide to use.
     _ADON = 1;    // AD1CON1<15> -- Turn on A/D
 }
+//______________________________________________________________________________
 
-int main(void) {
-    _RCDIV = 0b00;   //sets postscalor to 1
-    
-    OC1CON2bits.SYNCSEL = 0x1F;  //sets pin 14 as a pwm. Right Motor
-    OC1CON1bits.OCTSEL = 0b111;
-    OC1CON1bits.OCM = 0b110;
-    OC1CON2bits.OCTRIG = 0;
+// Variable Declarations________________________________________________________
 
-    //Set up timer for servos
-    /*our clock speed is 4MHz to do a 50Hz PWM period*/
-    T2CONbits.TCS = 0; //internal clock
-    T2CONbits.TCKPS = 0b01; //1:8 prescale
-//    PR2 = 10000; // Timer period of 20ms assuming 
-    TMR2 = 0; //reset timer to 0
-    
-    OC2CON2bits.SYNCSEL = 0b11111;  //sets pin 4 as a pwm. Servos
-    OC2CON1bits.OCTSEL = 0b000;
-    OC2CON1bits.OCM = 0b110;
-    OC2CON2bits.OCTRIG = 0;
-    OC2RS = 9999;// gets us to 20 mseconds.
-    OC2R = 750; // this is the default angle (90 degrees))
-    OC2CON1bits.OCM = 0b110;
-    T2CONbits.TON = 1; //starts the timer
+//_LATA1 = 1;  //DIR Pin 3 Right Wheel  Forward
+//_LATA2 = 0;  //DIR Pin 7 Left Wheel   Forward
 
-    OC3CON2bits.SYNCSEL = 0x1F;  //sets pin 5 as a pwm. Left Motor
-    OC3CON1bits.OCTSEL = 0b111;
-    OC3CON1bits.OCM = 0b110;
-    OC3CON2bits.OCTRIG = 0;
-    
-    ANSA = 0; //MAKES IT DIGITAL
-    ANSB = 0;
-    _TRISA6 = 0;  // sets it to output for pwm, 
-    _TRISA2 = 0;  //set this to pin 7    Pin 7 is left wheel
-    _TRISA1 = 0;  //sets pin 3 as output Pin 3 is right wheel
-    _TRISA4 = 0;  //Set Pin 10 as output to disable left motor
-//    _TRISB4 = 0;  //Set Pin 9 as output to disable right motor
-    
-    // LED Testing Pins
-    //digital
-    
+//THE SPEEDS
+#define WHEEL_DIAMETER 90    //diamiter in mm
+#define TURN90_MM    2000 //(honestly just mess with this number till it works) 
+#define PI           3.14159
+//#define time_msec 1000 // delay timer
 
-/*    OC1RS = 166;  
-    OC1R = 0;     
-    _TRISB1 = 0;
-    _LATA2 = 0; //pin 4 as dir
-    _LATA1 = 0; //pin 3 as dir*/
+int Start = 3000;
+int TurtSpeed = 8000;     //35000; // used in extreme turning
+int SlowSpeed = 6000;  // used for the normal right left turns; make a higher number to make this turn more slowly
+int BaseSpeed = 2600; //straight forward speed
+int MedSpeed = 2500;  //3100;  // used for the normal right left turns 
+int FastSpeed = 1500;  //3000;// used in extreme turning
+int CanyonSpeed = 2500;
+int PIDspeed = 8000;
+//THE RUNS
+int firstrun = 1200;
+int secondrun = 2000;
+int finalrun = 10000;
+int the_delay = 16000;
+int canyon_run = 500;
+int ballpick = 6200;
+//TURNING 90
+int canyon_right_turn90 = 1300;
+int canyon_left_turn90 = 1500;
+int turntoforward = 1200;
+int ballpickturn = 2000;
+int black_turn90 = 1000;
+int white_turn90 = 1300;
+int exit_turn = 1200;
+//SERVO ANGLE
+int angle = 0;
 
-    // Configure A/D
-    config_pins_for_ad();
-    config_ad();
-    
-    static double theVoltage[12];
+//EXTRA QRD voltage calculation. TAs recommended using low pass filters to prevent unneeded noise from getting through and causing problems
+#define FarLeftQRD ADC1BUF0/4095.0 * 3.3 // Pin 2 = far left QRD
+#define BallColorQRD ADC1BUF9/4095.0 * 3.3 // Pin 18 = Ball sensing QRD
 
-    
-    // the lower the number the faster the motor goes. change these for speed
-    int TurtSpeed = 35000; // used in extreme turning
-    int SlowSpeed = 8000;  // used for the normal right left turns; make a higher number to make this turn more slowly
-    int BaseSpeed = 5200; //straight forward speed
-    int MedSpeed = 3100;  // used for the normal right left turns 
-    int FastSpeed = 3000;// used in extreme turning
-    int firstrun = 800;
-    int secondrun = 2000;
-    int the_delay = 16000;
-    
-    enum {Forward, Left, Right, ExtremeLeft, ExtremeRight, CanyonForward, Left90, Right90, Black_drop, White_drop, Ball_Pickup, Return_to_Lander} state; // potentially add a stop state
-        state = Forward;
-        OC1RS = BaseSpeed; // Right Stepper motor PWM
-        OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-        OC3RS = BaseSpeed; // Left Stepper motor PWM
-        OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
+// IR PROX SENSORS
+#define FrontIR _RB7 //Pin 11 = FrontIR 
+#define RightIR ADC1BUF14/4095.0 * 3.3  //Pin 8 = Right Sharp Sensor
+#define LeftIR ADC1BUF4/4095.0 * 3.3  //Pin 6 = Left Sharp Sensor
+#define LaserIR _RB9  //Pin 13 = LaserIR sensor to trigger IR
+#define Photo _RB4 // Pin 9 is the ball sensing photodiode
 
-    while(1){
+//THRESHOLDS
+#define Line_Threshold_Voltage 1.8 //volts. change this according to the low pass filter V_out
+#define right_QRD_threshold 2.5
+#define left_threshold 1.9
+#define Canyon_Threshold 1.3
 
-        //QRD voltage calculation. TAs recommended using low pass filters to prevent unneeded noise from getting through and causing problems
-//        ColorsensingQRD = (double)ADC1BUF9/4095.0 * 3.3;  // Pin 18 = Ball sensing QRD
-        double FarLeftQRD = (double)ADC1BUF0/4095.0 * 3.3; // Pin 2 = far left QRD
-        double LeftQRD = (double)ADC1BUF10/4095.0 * 3.3; // Pin 17 = left QRD
-        double MidQRD = (double)ADC1BUF11/4095.0 * 3.3; // Pin 16 = Middle QRD
-        double RightQRD = (double)ADC1BUF12/4095.0 * 3.3; // Pin 15 = Right QRD
-        double BallColorQRD = (double)ADC1BUF9/4095.0 * 3.3; // Pin 17 = left QRD
-        int FrontIR = (int)_RB7;  //Pin 11 = FrontIR
-        float RightIR = (double)ADC1BUF14/4095.0 * 3.3;  //Pin 8 = Right Sharp Sensor
-        float LeftIR = (double)ADC1BUF4/4095.0 * 3.3;  //Pin 6 = Left Sharp Sensor
-        float Photo = (double)ADC1BUF4/4095.0 * 3.3;  //Pin 9 = PhotoDiode
-        double Line_Threshold_Voltage = 1.5; //volts. change this according to the low pass filter V_out
-        double right_QRD_threshold = 2.3;
-        double Canyon_Threshold = 1.5;
-        
+//STARTING ERROR
+float error = 0;
 
+//PID STUFF_____________________________________________________________________
+//PID QRD CALCULATIONS
+#define LeftQRD ADC1BUF10/4095.0 * 3.3 //left QRD analog input
+#define MidQRD ADC1BUF11/4095.0 * 3.3 //center QRD analog input
+#define RightQRD ADC1BUF12/4095.0 * 3.3 //right QRD analog input
 
-        _LATA1 = 1;  //DIR Pin 3 Right Wheel  Forward
-        _LATA2 = 0;  //DIR Pin 7 Left Wheel   Forward
-        
-        
-        
-        switch (state)
-        {
-            case Forward:
-
-                
-                if (LeftQRD > Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage && MidQRD > Line_Threshold_Voltage && RightIR > Canyon_Threshold && LeftIR > Canyon_Threshold){
-                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    state = CanyonForward;
-                }
- 
-                //Untested Code
-//                else if (!FrontIR){
-//                    OC1RS = 0;
-//                    OC3RS = 0;
-//                    OC2RS = 10000;
-//                    if (Photo < 3.3){
-//                        OC2R ++;
-//                    }
-//                }
-                
-                else if (LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage) {
-                    // QRD 17 will be on the line, so it will go low and the QRD 16 should go high because it is off the line. 
-                    // this will cause the robot to turn right
-                    OC1RS = MedSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = SlowSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle 
-                    state = Left;
-                }
-
-                else if (RightQRD < right_QRD_threshold && MidQRD < Line_Threshold_Voltage) {
-                    // QRD 15 will be on the line, so it will go low and the QRD 16 should go high because it is off the line. 
-                    // this will cause the robot to turn left
-                    OC1RS = SlowSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = MedSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    state = Right;
-                }
-                else if (RightQRD < Line_Threshold_Voltage && MidQRD > Line_Threshold_Voltage){
-                    // if the left QRD is on white and middle is on black, go to ExtremeRight
-                    //_LATB4 = 1;  //Disable Right Motor
-                    OC1RS = TurtSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = FastSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    state = ExtremeRight;
-                }
-                else if (LeftQRD < right_QRD_threshold && MidQRD > Line_Threshold_Voltage){
-                    // if the Right QRD is on white and middle is on black, go to ExtremeLeft
-                    OC1RS = FastSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    //_LATA4 = 1; //Disable Left Motor
-                    OC3RS = TurtSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    state = ExtremeLeft;
-                }
-                
-                else if (LeftQRD > Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightIR > Canyon_Threshold && LeftIR > Canyon_Threshold) {
-                    // if the sharp sensors are seeing the sample drop off zones and the midQRD  is sensing white, then the robot turns to the correct zone
-                    if (BallColorQRD > Line_Threshold_Voltage) {
-                        //turn right to the black ball zone
-//                        run2(250);
-                        _LATA1 = 0; //RIGHT WHEEL BACKWARDS
-                        turn90();
-                        _LATA1 = 1; //Right goes forward again
-                        OC1RS = BaseSpeed; // Right Stepper motor PWM
-                        OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                        OC3RS = BaseSpeed; // Left Stepper motor PWM
-                        OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                        run2(firstrun);
-                        OC1RS = 0;
-                        OC3RS = 0;
-                        OC2RS = 10000;
-                        OC2R = 300; // sets Servo motor to 90 degrees
-                        _delay(the_delay);
-                        OC2R = 750;
-                        state = Black_drop;
-                    }
-                    
-                    else if (BallColorQRD < Line_Threshold_Voltage){
-                        // turn left to the white ball zone
-//                       run2(250);
-                        _LATA2 = 1; //LEFT MOTOR BACKWARDS
-                        turn90();
-                        _LATA2 = 0; //Left goes forward again
-                        OC1RS = BaseSpeed; // Right Stepper motor PWM
-                        OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                        OC3RS = BaseSpeed; // Left Stepper motor PWM
-                        OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                        run2(firstrun);
-                        OC1RS = 0;
-                        OC3RS = 0;
-                        OC2RS = 10000;
-                        OC2R = 300; // sets Servo motor to 90 degrees
-                        _delay(the_delay);
-                        OC2R = 750;
-                        state = White_drop;
-                    }
-                }
-                
-//                else if (Photo < Line_Threshold_Voltage) {
-//                    //Ball pick up transition code. CHANGE THE ELSE IF CONDITIONS TO MATCH THE RIGHT THRESHOLD
-//                    _LATA1 = 0; //RIGHT WHEEL BACKWARDS
-//                    turn90();
-//                    _LATA1 = 1;
-//                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-//                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-//                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-//                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-//                    run2(2200);
-//                    _delay(16000); //wait for ball to roll down
-//                    state = Ball_Pickup;
-//                }
-//                
-//                else if (FarLeftQRD < Line_Threshold_Voltage && LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage) {
-//                    //Sensing to see if the lander path is there and getting ready to turn right
-//                    _LATA2 = 1; //LEFT MOTOR BACKWARDS
-//                    turn90();
-//                    _LATA2 = 0;
-//                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-//                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-//                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-//                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-////                    run2(2200);
-//                    if (FrontIR)
-//                        OC1RS = 0; // Right Stepper motor PWM
-//                        OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-//                        //_LATA4 = 1; //Disable Left Motor
-//                        OC3RS = 0; // Left Stepper motor PWM
-//                        OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-//                }
-                
-                break;
-            
-                
-//            case Ball_Pickup:
-//                // robot goes backwards until the line and then turns 
-//                if (LeftQRD > Line_Threshold_Voltage && MidQRD > Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage) {
-//                    _LATA1 = 0; //both motors in reverse
-//                    _LATA2 = 1;
-//                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-//                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-//                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-//                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-//                    run2(2200);
-//                    _LATA1 = 1; //right motor
-//                    turn90();
-//                    _LATA2 = 0;// left motor
-//                    run(1000);
-//                    state = Forward;
-//                }
-//                break;
-                
-                
-            case Black_drop:
-                if (LeftQRD > Line_Threshold_Voltage && MidQRD > Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage) {
-                    _LATA1 = 0; //both motors in reverse
-                    _LATA2 = 1;
-                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    run2(firstrun);
-                    _LATA1 = 1;
-                    turn90();
-                    _LATA2 = 0;
-                    run2(secondrun);
-                    state = Forward;
-                }
-//                else if (LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD < Line_Threshold_Voltage) {
-//                    _LATA1 = 1; //RIGHT MOTOR FORWARD
-//                    turn90();
-//                    _LATA2 = 0; //LEFT MOTOR FORWARD
-//                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-//                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-//                    //_LATA4 = 1; //Disable Left Motor
-//                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-//                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-//                    state = Forward;                                
-//                    }
-//                
-                break;
-                
-            case White_drop:
-                if (LeftQRD > Line_Threshold_Voltage && MidQRD > Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage) {
-                    _LATA1 = 0; //both motors in reverse
-                    _LATA2 = 1;
-                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    //_LATA4 = 1; //Disable Left Motor
-                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    run2(firstrun);
-                    _LATA2 = 0;
-                    turn90();
-                    _LATA1 = 1;
-                    run2(secondrun);
-                    state = Forward;
-                }
-//                else if (LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD < Line_Threshold_Voltage) {
-//                    _LATA2 = 0; //Left MOTOR FORWARD
-//                    turn90();
-//                    _LATA1 = 1; //Right MOTOR FORWARD
-//                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-//                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-//                    //_LATA4 = 1; //Disable Left Motor
-//                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-//                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-//                    state = Forward;                                
-//                    }
-//                
-               break;
-
-            case Right:
-                
-                
-                if (LeftQRD > Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage) {
-                    // This will turn right until the left QRD is over the black and middle is over the white line
-                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    state = Forward;
-                }
-                
-//                else if (LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage){
-//                    OC1RS = FastSpeed; //Right Stepper motor PWM
-//                    OC1R /OC1RS/2;
-//                    OC3RS = SlowSpeed; //Left Stepper Motor PWM
-//                    OC3R = OC3RS/2;
-//                    state = Left;
-//                }
-                else if (RightQRD < Line_Threshold_Voltage && MidQRD > Line_Threshold_Voltage){
-                    // if the left QRD is on white and middle is on black, go to ExtremeRight
-                    //_LATB4 = 1; //Disable Right Motor
-                    OC1RS = TurtSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = FastSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    state = ExtremeRight;
-                }
-                break;
-                
-            case ExtremeRight:
-                if (RightQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage) {
-                    // QRD 17 will be on the line, so it will go low and the QRD 16 should go high because it is off the line. 
-                    // this will cause the robot to turn right
-                    //_LATB4 = 1; //Disable Right Motor
-                    OC1RS = SlowSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = FastSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    state = Right;
-                }
-                
-                else if (LeftQRD > Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage) {
-                    // This will turn right until the left QRD is over the black and middle is over the white line
-                    //_LATB4 = 0;  //Enable Right Motor
-                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    state = Forward;
-                }
-//                else if (RightQRD < right_QRD_threshold && MidQRD < Line_Threshold_Voltage && LeftQRD < Line_Threshold_Voltage){
-//                    // if the Right QRD is on white and middle is on black, go to ExtremeLeft
-//                    OC1RS = FastSpeed; // Right Stepper motor PWM
-//                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-//                    OC3RS = TurtSpeed; // Left Stepper motor PWM
-//                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-//                    state = ExtremeLeft;
-//                }
-                break;
-
-            case Left:
-
-                
-                if (LeftQRD > Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage){
-                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty 
-                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    state = Forward;
-                    
-                }
-                
-//                else if (RightQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage){
-//                    OC1RS = SlowSpeed; //Right Stepper motor PWM
-//                    OC1R /OC1RS/2;
-//                    OC3RS = FastSpeed; //Left Stepper Motor PWM
-//                    OC3R = OC3RS/2;
-//                    state = Right;
-//                }
-                else if (LeftQRD < right_QRD_threshold && MidQRD > Line_Threshold_Voltage){
-                    // if the Right QRD is on white and middle is on black, go to ExtremeLeft
-                    OC1RS = FastSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    //_LATA4 = 1;  //Disable Left Motor
-                    OC3RS = TurtSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    state = ExtremeLeft;
-                }
-                break;
-                
-            case ExtremeLeft:
-                
-                if (LeftQRD < right_QRD_threshold && MidQRD < Line_Threshold_Voltage) {
-                    // QRD 15 will be on the line, so it will go low and the QRD 16 should go high because it is off the line. 
-                    // this will cause the robot to turn left
-                    OC1RS = FastSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    //_LATA4 = 1;  //Disable Left Motor
-                    OC3RS = SlowSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-              
-                    state = Left;
-                }
-                
-                else if (LeftQRD > right_QRD_threshold && MidQRD < Line_Threshold_Voltage && RightQRD > right_QRD_threshold) {
-                    // 
-                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    //_LATA4 = 0;  //Enable Left Motor
-                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    state = Forward;
-                    
-                }
-////                else if (LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD < right_QRD_threshold){
-////                    // if the left QRD is on white and middle is on black, go to ExtremeRight
-////                    OC1RS = TurtSpeed; // Right Stepper motor PWM
-////                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-////                    OC3RS = FastSpeed; // Left Stepper motor PWM
-////                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-////                    state = ExtremeRight;
-////                }
-                break;
-                
-            case CanyonForward:   //Still trying to figure out the code correctly
-                //This will cause the robot to go forward until it senses a wall
-                
-                if (!FrontIR && LeftIR > Canyon_Threshold){
-                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATA1 = 0;  //Spin Right Wheel Backwards
-                    turn90();
-                    state = Right90;
-                }
-                
-                else if (!FrontIR && RightIR > Canyon_Threshold){
-                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATA2 = 1;  //Spin Left Wheel Backwards
-                    turn90();
-                    state = Left90;
-                }
-                
-                else if (MidQRD < Line_Threshold_Voltage && RightIR > Canyon_Threshold){
-                    _LATA1 = 0;
-                    turn90();
-                    state = Forward;
-                }
-                
-                else if (MidQRD < Line_Threshold_Voltage && LeftIR > Canyon_Threshold){
-                    _LATA2 = 1;
-                    turn90();
-                    state = Forward;
-                }
-                
-//                else if (LeftIR > 2){
-//                    OC1RS = FastSpeed;
-//                    OC1R = OC1RS/2;
-//                    if (LeftIR < 1.8){
-//                        OC1RS = BaseSpeed;
-//                        OC1R = OC1RS/2;
-//                    }
-//                }
-//                
-//                else if (RightIR > 2){
-//                    OC3RS = FastSpeed;
-//                    OC3R = OC3RS/2;
-//                    if (RightIR < 1.8){
-//                        OC3RS = BaseSpeed;
-//                        OC3R = OC3RS/2;
-//                    }
-//                }
-                break;
-            
-            case Right90:
-                if (FrontIR){
-                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATA1 = 1;  //Spin Right Wheel Forward
-                    state = CanyonForward;
-                }
-                break;
-                
-            case Left90:
-                if (FrontIR){
-                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATA2 = 0;  //Spin Left Wheel Forward
-                    state = CanyonForward;
-                }
-                break;
-                
-            default:
-                state = Forward;
-                break;
-                        
-       }
-    
+float process_data_Left(float sensor) {
+    //For left QRD
+    float pin = (2.4 - sensor) / (2.4 - 0.2); //the big number is the reading when the QRD is not sensing light (4096 max), opposite for the small
+    if (pin > 1) {
+        pin = 1;
+    } else if (pin < 0) {
+        pin = 0;
     }
-    return 0;
+    return pin;
 }
+
+//DATA COLLECTION FUNCTION
+float process_data_Mid(float sensor) {
+    //For mid
+    float pin = (2.7 - sensor) / (2.7 - 0.2); //the big number is the reading when the QRD is not sensing light (4096 max), opposite for the small. had 0.75 as 
+    if (pin > 1) {
+        pin = 1;
+    } else if (pin < 0) {
+        pin = 0;
+    }
+    return pin;
+}
+
+float process_data_Right(float sensor) {
+    //For right
+    float pin = (2.8 - sensor) / (2.8 - 0.2); //the big number is the reading when the QRD is not sensing light (4096 max), opposite for the small. had 0.75 as 
+    if (pin > 1) {
+        pin = 1;
+    } else if (pin < 0) {
+        pin = 0;
+    }
+    return pin;
+}
+
+//Control Functions:____________________________________________________________
+
+void AutoForward(int correction) { // want turn left when correction < 0
+
+    _LATA2 = 0; //forward direction of left motor
+    _LATA1 = 1; // forward for right motor
+    OC1RS = PIDspeed + correction; //PWM for right motor. silas = 12999
+    OC1R = OC1RS/2;//8000 + correction;
+    OC3RS = PIDspeed - correction; //PWM for left motor
+    OC3R = OC3RS/2;//8000 - correction;
+}
+
+void HardLeft(int correction) {
+    _LATA2 = 0; //forward direction of left motor
+    _LATA1 = 1; // forward for right motor
+    OC1RS = PIDspeed - correction; //PWM for right motor
+    OC1R = OC1RS/2; //8000 - correction;
+    OC3RS = 0; //PWM for left motor
+    OC3R = 0;
+}
+
+void HardRight(int correction) {
+    _LATA2 = 0; //forward direction of left motor
+    _LATA1 = 1; // forward for right motor
+    OC1RS = 0; //PWM for right motor
+    OC1R = 0;
+    OC3RS = PIDspeed - correction; //PWM for left motor
+    OC3R = OC3RS/2; //8000 - correction;
+}
+
+void LineFollowing(float err) {
+    int correction = err * (7750); //multiply by a Kp proportionality constant
+//    AutoForward(correction);
+    if (err < -.8) {
+        HardLeft(correction);
+    } else if (err > .5) {
+        HardRight(correction);
+    } else {
+        AutoForward(correction);
+    }
+}
+// END of PID___________________________________________________________________
+
+
+//Task Functions________________________________________________________________
+
+void _delay(long time_msec)
+{
+    unsigned long cycles = time_msec * 250;   // 250 cycles = 1 millisecond
+    __delay32(cycles);                        // wait that many cycles
+}
+
+void run2(float mm) { // assume all lengths in mm and time is in msec
+    float circumference = PI * WHEEL_DIAMETER;
+    float revolutions = mm / circumference;
+    long time_msec = revolutions * 1000;  // long just makes it so that it can accept more #s than just an int or float
+
+    _delay(time_msec);   //just waits while the motors go
+//    OC1R = 0;            //duty 0 so motors stop
+}
+
+void turn90(int x) //makes it turn 90 degrees with right turn
+{       
+    run2(x);
+}
+
+void changemotorspeedright(int speed){
+    OC1RS = speed; // insert desired speed when calling function
+    OC1R = OC1RS/2; //right motor duty cycle
+}
+
+void changemotorspeedleft(int speed){
+    OC3RS = speed;
+    OC3R = OC3RS/2;
+}
+
+void ballpickup(){
+    // robot goes backwards until the line and then turns 
+//    _LATB8 = 1; //remove before final run
+    
+    _LATA1 = 0;
+    _LATA2 = 0;
+    turn90(ballpickturn);
+    _LATA1 = 1;
+    run2(ballpick);
+    changemotorspeedright(0);
+    changemotorspeedleft(0);
+    _delay(16000);
+    
+    _LATA1 = 0; //both motors in reverse
+    _LATA2 = 1;
+    changemotorspeedright(BaseSpeed);
+    changemotorspeedleft(BaseSpeed);
+    run2(ballpick);
+    
+    if (MidQRD < Line_Threshold_Voltage){
+        _LATA1 = 1; //right motor forward
+        turn90(ballpickturn);
+        _LATA2 = 0; // left motor forward
+        }
+}
+
+void balldrop(float x){
+    //_LATB8 = 0;
+    
+    if (x < Line_Threshold_Voltage){
+        //White ball drop off
+        _LATA2 = 1; //LEFT MOTOR REVERSE
+        turn90(white_turn90);
+        _LATA2 = 0; //LEFT MOTOR FORWARD
+        changemotorspeedright(BaseSpeed);
+        changemotorspeedleft(BaseSpeed);
+        run2(firstrun);
+        changemotorspeedright(0);
+        changemotorspeedleft(0);
+        //SERVO ACTIVATES
+        OC2RS = 10000;
+        OC2R = 300;
+        _delay(the_delay);
+        OC2R = 750;
+        
+        //RETURN TO LINE
+        _LATA1 = 0; //both motors in reverse
+        _LATA2 = 1;
+        changemotorspeedright(BaseSpeed);
+        changemotorspeedleft(BaseSpeed);
+        run2(firstrun);
+        _LATA2 = 0;
+        turn90(white_turn90);
+        _LATA1 = 1;
+        run2(secondrun);
+    }
+    
+    else if (x > Line_Threshold_Voltage){
+        //BLACK BALL DROPOFF
+        _LATA1 = 0; //RIGHT MOTOR REVERSE
+        turn90(black_turn90);
+        _LATA1 = 1; //RIGHT MOTOR FORWARD
+        changemotorspeedright(BaseSpeed);
+        changemotorspeedleft(BaseSpeed);
+        run2(firstrun);
+        changemotorspeedright(0);
+        changemotorspeedleft(0);
+        //SERVO ACTIVATES
+        OC2RS = 10000;
+        OC2R = 300;
+        _delay(the_delay);
+        OC2R = 750;
+        
+        //RETURN TO LINE
+        _LATA1 = 0; //both motors in reverse
+        _LATA2 = 1;
+        changemotorspeedright(BaseSpeed);
+        changemotorspeedleft(BaseSpeed);
+        run2(firstrun);
+        _LATA1 = 1;
+        turn90(black_turn90);
+        _LATA2 = 0;
+        run2(secondrun);
+        }
+}
+
+//Beginning of FSM function before switch:
+void FSM() {
+    float L = process_data_Left(LeftQRD);
+    float C = process_data_Mid(MidQRD);
+    float R = process_data_Right(RightQRD);
+    float sum = L + R + C;
+    _LATA1 = 1; //Right Wheel Forward
+    _LATA2 = 0; //Left Wheel Forward
+    
+//    _LATB8 = (state == Forward); //LASER
+    
+
+    switch (state)
+    {
+        case Exit_Lander:
+            changemotorspeedright(Start);
+            changemotorspeedleft(Start);
+            _LATB8 = 1; //LASER
+            if (LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD < Line_Threshold_Voltage){
+                changemotorspeedright(0);
+                changemotorspeedleft(0);
+                _delay(1000);
+                changemotorspeedright(BaseSpeed);
+                changemotorspeedleft(BaseSpeed);
+                _LATA2 = 1;
+                turn90(exit_turn);
+                _LATA2 = 0;
+                error = ((1 - C)*(R - L)+(R - L)) / 2; //returns a value between -1 and 1
+                //in switch states where we want to line follow:
+                LineFollowing(error);
+                _LATB8 = 0;
+                state = Forward;
+            }
+        break;
+
+        case Forward:
+            
+//            if (ADC1BUF10 < 1500){
+//                turn90(exit_turn);
+//            } else if (ADC1BUF12 < 1500) {
+//                turn90(exit_turn);
+//            }
+            error = ((1 - C)*(R - L)+(R - L)) / 2; //returns a value between -1 and 1
+                //in switch states where we want to line follow:
+            LineFollowing(error);
+            if (!Photo) {
+                ballpickup(); // ball pickup function
+            }
+            else if (MidQRD < Line_Threshold_Voltage && RightIR > Canyon_Threshold && LeftIR > Canyon_Threshold) {
+                balldrop(BallColorQRD);
+                }
+//                    else if (FarLeftQRD < Line_Threshold_Voltage){
+//                        return_to_lander();
+//                        state = Idle;
+//                    }
+            else if (sum > 1 && RightIR > Canyon_Threshold && LeftIR > Canyon_Threshold){
+                state = CanyonForward;
+                }
+
+            break;
+
+        case CanyonForward:
+            changemotorspeedright(CanyonSpeed);
+            changemotorspeedleft(CanyonSpeed);
+            if (sum > 1){
+                if (!FrontIR && RightIR > Canyon_Threshold){
+                turn90(canyon_left_turn90);
+                _delay(1000);
+                }
+                else if (!FrontIR && LeftIR > Canyon_Threshold){
+                    turn90(canyon_right_turn90);
+                    _delay(1000);
+                }
+                error = ((1 - C)*(R - L)+(R - L)) / 2; //returns a value between -1 and 1
+                //in switch states where we want to line follow:
+                LineFollowing(error);
+                state = Forward;
+            }
+            break;
+
+//                case CanyonForward:   //Still trying to figure out the code correctly
+//                    //This will cause the robot to go forward until it senses a wall
+//                   // _LATB8 = 1;
+//                    changemotorspeedright(CanyonSpeed);
+//                    changemotorspeedleft(CanyonSpeed);
+//
+//                    if (!FrontIR && LeftIR > Canyon_Threshold){
+//                        changemotorspeedright(0);
+//                        changemotorspeedleft(0);
+//                        _delay(2000);
+//                        changemotorspeedright(CanyonSpeed);
+//                        changemotorspeedleft(CanyonSpeed);
+//                        _LATA1 = 0;  //Spin Right Wheel Backwards
+//                        turn90(canyon_right_turn90);
+//                        _LATA1 = 1;
+//                        changemotorspeedright(0);
+//                        changemotorspeedleft(0);
+//                        _delay(2000);
+//                        state = CanyonForward;
+//                    }
+//
+//                    else if (!FrontIR && RightIR > Canyon_Threshold){
+//                        changemotorspeedright(0);
+//                        changemotorspeedleft(0);
+//                        _delay(2000);
+//                        changemotorspeedright(CanyonSpeed);
+//                        changemotorspeedleft(CanyonSpeed);
+//                        _LATA2 = 1;  //Spin Left Wheel Backwards
+//                        turn90(canyon_left_turn90);
+//                        _LATA2 = 0;
+//                        changemotorspeedright(0);
+//                        changemotorspeedleft(0);
+//                        _delay(2000);
+//                        state = CanyonForward;
+//                    }
+//
+//                    else if (MidQRD < Line_Threshold_Voltage && RightIR > Canyon_Threshold){
+//                        changemotorspeedright(0);
+//                        changemotorspeedleft(0);
+//                        _delay(2000);
+//                        _LATA2 = 1; //Left Wheel Backwards
+//                        changemotorspeedright(CanyonSpeed);
+//                        changemotorspeedleft(CanyonSpeed);
+//                        turn90(canyon_left_turn90);
+//                        _LATA2 = 0; //Left Wheel Forward
+//                        state = Forward;
+//                    }
+//                    
+//                    else if (LeftQRD < Line_Threshold_Voltage && RightQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && LeftIR > Canyon_Threshold){
+//                        changemotorspeedright(0);
+//                        changemotorspeedleft(0);
+//                        _delay(2000);
+//                        _LATA1 = 0;  //Right Wheel Backwards
+//                        changemotorspeedright(CanyonSpeed);
+//                        changemotorspeedleft(CanyonSpeed);
+//                        turn90(turntoforward);
+//                        _LATA1 = 1; //Right Wheel Forward
+//                        state = Forward;
+//                    }
+//
+//                    break;
+
+
+//                case Return_to_Lander:
+//                    changemotorspeedright(BaseSpeed);
+//                    changemotorspeedleft(BaseSpeed);
+//                    run2(10000);
+//                    changemotorspeedright(0);
+//                    changemotorspeedleft(0);
+//    //                if (!FrontIR){    
+//    //                    OC1RS = 0; // Right Stepper motor PWM
+//    //                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
+//    //                    OC3RS = 0; // Left Stepper motor PWM
+//    //                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
+//                        //servo code
+//                    state = Idle;
+//
+//                    break;
+//
+//                case Idle:
+//    //                IRLEVEL;
+//                    angle = angle;
+//                    OC2RS = 10000;
+//                    //Hard code stuff
+////                    OC2R = 800; // sets Servo motor to an angle
+////                    _LATB8 = 1;
+//                    while(OC2R<1250){
+//                        if (!LaserIR){
+//                            angle = OC2R;
+//                            OC2R = angle;
+//                            _LATB8 = 1;
+//                        }
+//                        else if (LaserIR){
+//                            OC2R ++;
+//                        }
+//                        else if (OC2R == 1250){
+//                            OC2R = 0;
+//                        }
+//                        
+//                    }
+
+                //Code below is from someone else from Saturday and I wasn't understanding for some reason, so I wrote the above
+//                    while (OC2R < 1250) {
+//                        OC2R++;
+//                        _LATB8 = 0;
+//                        if (!LaserIR) {
+//    //                        IRLEVEL = LaserIR;
+//                            angle = OC2R;
+//                        }
+//                        for(int i = 0; i<1000; i++);
+//                        }
+//                        OC2R = angle;
+//                        // turn on laser
+//                        _LATB8 = 1;  //Pin 12 turns on Laser
+//    //                    break;
+//                    state = Idle;
+//
+//                    break;
+                }
+                
+//    float error = ((1 - C)*(R - L)+(R - L)) / 2; //returns a value between -1 and 1
+////in switch states where we want to line follow:
+//    LineFollowing(error);
+}
+////END PID STUFF///
+
+
+
+    //
+//    void run(float mm) { // assume all lengths in mm and time is in msec
+//        float circumference = PI * WHEEL_DIAMETER;
+//        float revolutions = mm / circumference;
+//        long time_msec = revolutions * 1000;  // long just makes it so that it can accept more #s than just an int or float
+//
+//        OC1RS = 10000;
+//        OC1R = 5000;          //50% duty so motors run
+//        _delay(time_msec);   //just waits while the motors go
+//        OC1R = 0;            //duty 0 so motors stop
+//    }
+
+
+
+
+
+    int main(void) {
+        _RCDIV = 0b00;   //sets postscalor to 1
+
+        //Right Motor PWM (pin 14)
+        OC1CON2bits.SYNCSEL = 0x1F;
+        OC1CON1bits.OCTSEL = 0b111;
+        OC1CON1bits.OCM = 0b110;
+        OC1CON2bits.OCTRIG = 0;
+
+        //Set up timer for servos
+        /*our clock speed is 4MHz to do a 50Hz PWM period*/
+        T2CONbits.TCS = 0; //internal clock
+        T2CONbits.TCKPS = 0b01; //1:8 prescale
+        TMR2 = 0; //reset timer to 0
+        OC2CON2bits.SYNCSEL = 0b11111;  //sets pin 4 as a pwm. Servos
+        OC2CON1bits.OCTSEL = 0b000;
+        OC2CON1bits.OCM = 0b110;
+        OC2CON2bits.OCTRIG = 0;
+        OC2RS = 9999;// gets us to 20 mseconds.
+        OC2R = 750; // this is the default angle (90 degrees))
+        OC2CON1bits.OCM = 0b110;
+        T2CONbits.TON = 1; //starts the timer
+
+        //Left Motor PWM (pin 5)
+        OC3CON2bits.SYNCSEL = 0x1F;
+        OC3CON1bits.OCTSEL = 0b111;
+        OC3CON1bits.OCM = 0b110;
+        OC3CON2bits.OCTRIG = 0;
+
+        ANSA = 0; //MAKES IT DIGITAL
+        ANSB = 0;
+        _TRISA6 = 0;  // sets it to output for pwm, 
+        _TRISA2 = 0;  //set this to pin 7    Pin 7 is left wheel
+        _TRISA1 = 0;  //sets pin 3 as output Pin 3 is right wheel
+        _TRISB8 = 0;  //Set Pin 12 as output. Pin 12 is Laser
+        _LATB8 = 0;  //Turns Laser Off
+        
+
+        // Configure A/D
+        config_pins_for_ad();
+        config_ad();
+
+//        while(1){
+//            _LATB8 = (ADC1BUF0/4095.0*3.3 < 1.9);
+//            }
+        
+        state = Exit_Lander;
+        
+        
+        while(1){
+            
+            FSM();
+            
+//            error = (-L + R)/(L + C +R);//((1 - C)*(R - L)+(R - L)) / 2; //returns a value between -1 and 1
+//            //in switch states where we want to line follow:
+//            LineFollowing(error);
+            
+           }
+        return 0;
+    }
